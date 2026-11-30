@@ -1,3 +1,4 @@
+
 services:
   postgres:
     image: postgres:16
@@ -5,6 +6,11 @@ services:
       POSTGRES_DB: shortener
       POSTGRES_USER: app
       POSTGRES_PASSWORD: localdev
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d shortener"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
     ports:
       - "5432:5432"
     volumes:
@@ -14,37 +20,53 @@ services:
     image: redis:7-alpine
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   api:
-    build: ./app
+    build:
+      context: ./App/api
+      dockerfile: Dockerfile
     ports:
-      - "8080:8080"
+      - "8083:8080"
     environment:
       DATABASE_URL: postgresql://app:localdev@postgres:5432/shortener
       REDIS_URL: redis://redis:6379
       SQS_QUEUE_URL: ""
       PORT: "8080"
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
   worker:
-    build: ./services/worker
+    build:
+      context: ./App/services/worker
+      dockerfile: Dockerfile
     environment:
       DATABASE_URL: postgres://app:localdev@postgres:5432/shortener?sslmode=disable
       SQS_QUEUE_URL: http://localstack:4566/000000000000/click-events
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
+      
 
   dashboard:
-    build: ./services/dashboard
+    build:
+      context: ./App/services/dashboard
+      dockerfile: Dockerfile
     ports:
       - "8081:8081"
     environment:
       DATABASE_URL: postgres://app:localdev@postgres:5432/shortener?sslmode=disable
       PORT: "8081"
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
 volumes:
   pgdata:
