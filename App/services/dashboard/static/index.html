@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RG Infrastructure | URL Shortener</title>
+<style>
+:root{--bg:#0b0f0e;--panel:#141b18;--border:#26332d;--green:#1db954;--text:#f1f5f2;--muted:#8b9b91;--danger:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}
+header{padding:22px 5%;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:19px;font-weight:700}.brand span{color:var(--green)}.status{color:var(--green);font-size:13px}
+main{max-width:1250px;margin:40px auto;padding:0 24px}h1{margin-bottom:8px;font-size:30px}.subtitle{color:var(--muted);margin-top:0}
+.create-panel,.card,.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:23px}
+.create-panel{margin:30px 0}.create-panel h2{margin-top:0}.url-form{display:flex;gap:12px;margin-top:18px}
+.url-input{flex:1;min-width:0;padding:14px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px}
+.primary-button,.copy-button{border:0;border-radius:8px;padding:14px 20px;background:var(--green);color:#07130b;font-weight:700;cursor:pointer}
+.primary-button:disabled{opacity:.6;cursor:wait}.form-message{min-height:20px;margin-top:12px;font-size:14px;color:var(--muted)}.form-message.error{color:var(--danger)}
+.result-panel{display:none;margin-top:14px;padding:16px;border:1px solid var(--border);border-radius:8px}.result-link{color:var(--green);font-weight:700;overflow-wrap:anywhere}
+.result-actions{display:flex;align-items:center;gap:14px;margin-top:12px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:30px 0}
+.card-label{color:var(--muted);font-size:14px}.card-value{font-size:34px;font-weight:700;margin-top:13px}.card-icon{color:var(--green);font-size:21px}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:18px}h2{font-size:17px;margin:0 0 20px}
+table{width:100%;border-collapse:collapse}th,td{padding:13px 8px;border-bottom:1px solid var(--border);text-align:left;font-size:13px}
+th{color:var(--muted);font-weight:500}td{overflow-wrap:anywhere}.count{color:var(--green);font-weight:700}.empty{color:var(--muted);font-size:14px;padding:15px 0}
+footer{color:var(--muted);text-align:center;padding:35px;font-size:12px}
+@media(max-width:700px){.cards,.panels{grid-template-columns:1fr}.url-form{flex-direction:column}.primary-button{width:100%}main{margin-top:25px}h1{font-size:25px}header{gap:12px}}
+</style>
+</head>
+<body>
+<header><div class="brand">RG <span>INFRASTRUCTURE</span></div><div class="status">● Dashboard online</div></header>
+<main>
+<h1>URL Shortener</h1>
+<p class="subtitle">Create, share and monitor your shortened links.</p>
+<section class="create-panel">
+<h2>Create a short URL</h2>
+<p class="subtitle">Paste a destination URL to generate a shareable short link.</p>
+<form id="shorten-form" class="url-form">
+<input id="destination-url" class="url-input" type="url" placeholder="https://example.com/your-long-url" aria-label="Destination URL" required>
+<button id="shorten-button" class="primary-button" type="submit">Generate URL</button>
+</form>
+<div id="form-message" class="form-message" role="status" aria-live="polite"></div>
+<div id="result-panel" class="result-panel">
+<p>Your shortened URL is ready:</p>
+<a id="result-link" class="result-link" href="#" target="_blank" rel="noopener"></a>
+<div class="result-actions"><button id="copy-button" class="copy-button" type="button">Copy link</button><a id="open-link" class="result-link" href="#" target="_blank" rel="noopener">Open link ↗</a></div>
+</div>
+</section>
+<section class="cards">
+<div class="card"><div class="card-icon">↗</div><div class="card-label">Total URLs</div><div class="card-value" id="total-urls">—</div></div>
+<div class="card"><div class="card-icon">⌁</div><div class="card-label">Total clicks</div><div class="card-value" id="total-clicks">—</div></div>
+<div class="card"><div class="card-icon">◷</div><div class="card-label">Clicks today</div><div class="card-value" id="clicks-today">—</div></div>
+</section>
+<section class="panels">
+<div class="panel"><h2>Top performing URLs</h2><table><thead><tr><th>Short code</th><th>Destination</th><th>Clicks</th></tr></thead><tbody id="top-urls"><tr><td colspan="3" class="empty">Loading...</td></tr></tbody></table></div>
+<div class="panel"><h2>Recent click activity</h2><table><thead><tr><th>Short code</th><th>Time</th></tr></thead><tbody id="recent-clicks"><tr><td colspan="2" class="empty">Loading...</td></tr></tbody></table></div>
+</section>
+</main>
+<footer>RG Infrastructure Labs · URL Shortener · AWS ECS Fargate</footer>
+<script>
+const dashboardBase=window.location.pathname.startsWith("/dashboard")?"/dashboard":"";
+const apiBase="";
+document.getElementById("shorten-form").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const input=document.getElementById("destination-url"),button=document.getElementById("shorten-button");
+ const message=document.getElementById("form-message"),panel=document.getElementById("result-panel");
+ button.disabled=true;button.textContent="Generating...";message.classList.remove("error");message.textContent="";panel.style.display="none";
+ try{
+  const response=await fetch(`${apiBase}/shorten`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:input.value.trim()})});
+  const data=await response.json();if(!response.ok)throw new Error(data.detail||data.error||"Unable to shorten URL.");
+  const shortURL=data.short_url&&data.short_url.startsWith("http")?data.short_url:`${window.location.origin}/${data.short}`;
+  const link=document.getElementById("result-link"),open=document.getElementById("open-link");
+  link.href=shortURL;link.textContent=shortURL;open.href=shortURL;panel.style.display="block";message.textContent="Your short URL was created successfully.";input.value="";
+ }catch(error){message.classList.add("error");message.textContent=error.message||"Something went wrong. Please try again."}
+ finally{button.disabled=false;button.textContent="Generate URL"}
+});
+document.getElementById("copy-button").addEventListener("click",async()=>{
+ const button=document.getElementById("copy-button");
+ try{await navigator.clipboard.writeText(document.getElementById("result-link").href);button.textContent="Copied!";window.setTimeout(()=>button.textContent="Copy link",2000)}
+ catch(error){button.textContent="Copy unavailable"}
+});
+function showEmpty(element,columns,message){document.getElementById(element).innerHTML=`<tr><td colspan="${columns}" class="empty">${message}</td></tr>`}
+async function loadSummary(){try{const r=await fetch(`${dashboardBase}/summary`);if(!r.ok)throw Error("Summary request failed");const d=await r.json();document.getElementById("total-urls").textContent=d.total_urls??0;document.getElementById("total-clicks").textContent=d.total_clicks??0;document.getElementById("clicks-today").textContent=d.clicks_today??0}catch(e){console.error("Unable to load summary:",e)}}
+async function loadTopURLs(){try{const r=await fetch(`${dashboardBase}/top`);if(!r.ok)throw Error("Top URLs request failed");const urls=await r.json(),body=document.getElementById("top-urls");body.innerHTML="";if(!urls||!urls.length){showEmpty("top-urls",3,"No shortened URLs yet.");return}urls.forEach(item=>{const row=document.createElement("tr");[item.short_code,item.url,item.clicks].forEach((v,i)=>{const cell=document.createElement("td");cell.textContent=v??"";if(i===2)cell.className="count";row.appendChild(cell)});body.appendChild(row)})}catch(e){console.error("Unable to load top URLs:",e);showEmpty("top-urls",3,"Unable to load URL analytics.")}}
+async function loadRecentClicks(){try{const r=await fetch(`${dashboardBase}/recent`);if(!r.ok)throw Error("Recent clicks request failed");const clicks=await r.json(),body=document.getElementById("recent-clicks");body.innerHTML="";if(!clicks||!clicks.length){showEmpty("recent-clicks",2,"No click activity yet.");return}clicks.forEach(item=>{const row=document.createElement("tr"),code=document.createElement("td"),time=document.createElement("td");code.textContent=item.short_code??"";time.textContent=item.clicked_at?new Date(item.clicked_at).toLocaleString():"—";row.append(code,time);body.appendChild(row)})}catch(e){console.error("Unable to load recent activity:",e);showEmpty("recent-clicks",2,"Unable to load recent activity.")}}
+async function refreshDashboard(){await Promise.all([loadSummary(),loadTopURLs(),loadRecentClicks()])}
+refreshDashboard();window.setInterval(refreshDashboard,30000);
+</script>
+</body>
+</html>

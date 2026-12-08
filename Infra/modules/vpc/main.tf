@@ -6,54 +6,41 @@ resource "aws_vpc" "RG_URL_Shortener_VPC" {
     Name = "${var.tag_name}-vpc"
   }
 }
-resource "aws_subnet" "public_1a" {
+resource "aws_subnet" "public" {
+  for_each = {
+    public_1a = var.public_subnet_1a_cidr
+    public_1b = var.public_subnet_1b_cidr
+  }
   vpc_id                  = aws_vpc.RG_URL_Shortener_VPC.id
-  cidr_block              = var.public_subnet_1a_cidr
-  availability_zone       = var.availability_zones[0]
+  cidr_block              = each.value
+  availability_zone       = var.availability_zones[each.key]
   map_public_ip_on_launch = true
   tags = {
-    Name = var.public_subnet_tag[0]
+    Name = lookup(var.public_subnet_tag, each.key)
   }
 }
-resource "aws_subnet" "public_1b" {
-  vpc_id                  = aws_vpc.RG_URL_Shortener_VPC.id
-  cidr_block              = var.public_subnet_1b_cidr
-  availability_zone       = var.availability_zones[1]
-  map_public_ip_on_launch = true
-  tags = {
-    Name = var.public_subnet_tag[1]
+resource "aws_subnet" "private" {
+  for_each = {
+    private_1a = var.private_subnet_1a_cidr
+    private_1b = var.private_subnet_1b_cidr
   }
-}
-resource "aws_subnet" "private_1a" {
   vpc_id            = aws_vpc.RG_URL_Shortener_VPC.id
-  cidr_block        = var.private_subnet_1a_cidr
-  availability_zone = var.availability_zones[0]
+  cidr_block        = each.value
+  availability_zone = lookup(var.availability_zones, each.key)
   tags = {
-    Name = var.private_subnet_tag[0]
+    Name = lookup(var.private_subnet_tag, each.key)
   }
 }
-resource "aws_subnet" "private_1b" {
-  vpc_id            = aws_vpc.RG_URL_Shortener_VPC.id
-  cidr_block        = var.private_subnet_1b_cidr
-  availability_zone = var.availability_zones[1]
-  tags = {
-    Name = var.private_subnet_tag[1]
+resource "aws_subnet" "private_data" {
+  for_each = {
+    private_data_1a = var.private_subnet_data_1a_cidr
+    private_data_1b = var.private_subnet_data_1b_cidr
   }
-}
-resource "aws_subnet" "private_data_1a" {
   vpc_id            = aws_vpc.RG_URL_Shortener_VPC.id
-  cidr_block        = var.private_subnet_data_1a_cidr
-  availability_zone = var.availability_zones[0]
+  cidr_block        = each.value
+  availability_zone = lookup(var.availability_zones, each.key)
   tags = {
-    Name = var.private_subnet_data_tag[0]
-  }
-}
-resource "aws_subnet" "private_data_1b" {
-  vpc_id            = aws_vpc.RG_URL_Shortener_VPC.id
-  cidr_block        = var.private_subnet_data_1b_cidr
-  availability_zone = var.availability_zones[1]
-  tags = {
-    Name = var.private_subnet_data_tag[1]
+    Name = lookup(var.private_subnet_data_tag, each.key)
   }
 }
 resource "aws_internet_gateway" "RG_URL_Shortener_IGW" {
@@ -80,31 +67,23 @@ resource "aws_route_table" "private" {
   }
 }
 
-resource "aws_route_table_association" "public_1a" {
-  subnet_id      = aws_subnet.public_1a.id
+resource "aws_route_table_association" "public_subnets" {
+  for_each = aws_subnet.public
+
+  subnet_id      = each.value.id
   route_table_id = aws_route_table.public.id
 }
 
-resource "aws_route_table_association" "public_1b" {
-  subnet_id      = aws_subnet.public_1b.id
-  route_table_id = aws_route_table.public.id
-}
-resource "aws_route_table_association" "private_1a" {
-  subnet_id      = aws_subnet.private_1a.id
+resource "aws_route_table_association" "private_subnets" {
+  for_each = aws_subnet.private
+
+  subnet_id      = each.value.id
   route_table_id = aws_route_table.private.id
 }
 
-resource "aws_route_table_association" "private_1b" {
-  subnet_id      = aws_subnet.private_1b.id
-  route_table_id = aws_route_table.private.id
-}
+resource "aws_route_table_association" "private_data_subnets" {
+  for_each = aws_subnet.private_data
 
-resource "aws_route_table_association" "private_data_1a" {
-  subnet_id      = aws_subnet.private_data_1a.id
-  route_table_id = aws_route_table.private.id
-}
-
-resource "aws_route_table_association" "private_data_1b" {
-  subnet_id      = aws_subnet.private_data_1b.id
+  subnet_id      = each.value.id
   route_table_id = aws_route_table.private.id
 }
