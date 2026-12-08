@@ -2,7 +2,9 @@ package main
 
 import (
 	"database/sql"
+	"embed"
 	"encoding/json"
+	"io/fs"
 	"log"
 	"net/http"
 	"os"
@@ -13,6 +15,9 @@ import (
 )
 
 var db *sql.DB
+
+//go:embed static
+var staticFiles embed.FS
 
 func main() {
 	dbURL := os.Getenv("DATABASE_URL")
@@ -32,6 +37,16 @@ func main() {
 	waitForDB()
 
 	mux := http.NewServeMux()
+
+	// Frontend
+	staticContent, err := fs.Sub(staticFiles, "static")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	mux.Handle("/", http.FileServer(http.FS(staticContent)))
+
+	// Existing API endpoints
 	mux.HandleFunc("/healthz", handleHealth)
 	mux.HandleFunc("/summary", handleSummary)
 	mux.HandleFunc("/url/", handleURLStats)
@@ -39,7 +54,7 @@ func main() {
 	mux.HandleFunc("/top", handleTop)
 
 	port := getEnv("PORT", "8081")
-	log.Printf("Dashboard API listening on :%s", port)
+	log.Printf("Dashboard listening on :%s", port)
 	log.Fatal(http.ListenAndServe(":"+port, mux))
 }
 
@@ -49,14 +64,19 @@ func handleHealth(w http.ResponseWriter, r *http.Request) {
 		status = "unhealthy"
 		w.WriteHeader(http.StatusServiceUnavailable)
 	}
+
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"status": status, "service": "dashboard"})
+	json.NewEncoder(w).Encode(map[string]string{
+		"status":  status,
+		"service": "dashboard",
+	})
 }
 
 func handleSummary(w http.ResponseWriter, r *http.Request) {
 	today := time.Now().UTC().Truncate(24 * time.Hour)
 
 	var totalURLs, totalClicks, clicksToday int
+
 	db.QueryRow("SELECT COUNT(*) FROM urls").Scan(&totalURLs)
 	db.QueryRow("SELECT COALESCE(SUM(clicks), 0) FROM urls").Scan(&totalClicks)
 	db.QueryRow(
@@ -82,9 +102,11 @@ func handleURLStats(w http.ResponseWriter, r *http.Request) {
 	var url string
 	var clicks int
 	var createdAt string
+
 	err := db.QueryRow(
 		"SELECT url, clicks, created_at FROM urls WHERE id = $1", code,
 	).Scan(&url, &clicks, &createdAt)
+
 	if err != nil {
 		httpError(w, "not found", http.StatusNotFound)
 		return
@@ -104,6 +126,7 @@ func handleURLStats(w http.ResponseWriter, r *http.Request) {
 	}
 
 	hourly := []HourlyStat{}
+
 	if err == nil {
 		defer rows.Close()
 		for rows.Next() {
@@ -142,6 +165,7 @@ func handleRecent(w http.ResponseWriter, r *http.Request) {
 	}
 
 	clicks := []Click{}
+
 	for rows.Next() {
 		var c Click
 		rows.Scan(&c.ShortCode, &c.IP, &c.UserAgent, &c.ClickedAt)
@@ -169,6 +193,7 @@ func handleTop(w http.ResponseWriter, r *http.Request) {
 	}
 
 	top := []TopURL{}
+
 	for rows.Next() {
 		var t TopURL
 		rows.Scan(&t.ShortCode, &t.URL, &t.Clicks)
@@ -197,8 +222,10 @@ func waitForDB() {
 		if err := db.Ping(); err == nil {
 			return
 		}
+
 		log.Printf("Waiting for database... (%d/30)", i+1)
 		time.Sleep(time.Second)
 	}
+
 	log.Fatal("Database not ready after 30s")
 }

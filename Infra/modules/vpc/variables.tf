@@ -8,6 +8,11 @@ variable "tag_name" {
   type        = string
   default     = "rg-url-shortener"
 }
+variable "vpc_id" {
+  description = "The ID of the VPC"
+  type        = string
+  default     = "aws_vpc.RG_URL_Shortener_VPC.id"
+}
 variable "vpc_cidr" {
   description = "The CIDR block for the VPC"
   type        = string

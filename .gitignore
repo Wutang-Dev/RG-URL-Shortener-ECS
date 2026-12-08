@@ -5,6 +5,7 @@ __pycache__/
 .venv/
 *.pyc
 *.out
-.plan
+*.tfplan
 terraform.tfstate*
+.terraform/
 /App/services/worker/worker
