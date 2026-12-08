@@ -13,3 +13,8 @@ variable "availability_zones" {
   type        = list(string)
   default     = ["eu-north-1a", "eu-north-1b"]
 }
+variable "tag_name" {
+  description = "The tag name for resources"
+  type        = string
+  default     = "rg-url-shortener"
+}
