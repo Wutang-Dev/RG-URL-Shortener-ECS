@@ -13,10 +13,10 @@ resource "aws_subnet" "public" {
   }
   vpc_id                  = aws_vpc.RG_URL_Shortener_VPC.id
   cidr_block              = each.value
-  availability_zone       = var.availability_zones[each.key]
+  availability_zone       = var.availability_zones[each.key == "public_1a" ? 0 : 1]
   map_public_ip_on_launch = true
   tags = {
-    Name = lookup(var.public_subnet_tag, each.key)
+    Name = "${var.tag_name}-${each.key}"
   }
 }
 resource "aws_subnet" "private" {
@@ -26,9 +26,9 @@ resource "aws_subnet" "private" {
   }
   vpc_id            = aws_vpc.RG_URL_Shortener_VPC.id
   cidr_block        = each.value
-  availability_zone = lookup(var.availability_zones, each.key)
+  availability_zone = var.availability_zones[each.key == "private_1a" ? 0 : 1]
   tags = {
-    Name = lookup(var.private_subnet_tag, each.key)
+    Name = "${var.tag_name}-${each.key}"
   }
 }
 resource "aws_subnet" "private_data" {
@@ -38,9 +38,9 @@ resource "aws_subnet" "private_data" {
   }
   vpc_id            = aws_vpc.RG_URL_Shortener_VPC.id
   cidr_block        = each.value
-  availability_zone = lookup(var.availability_zones, each.key)
+  availability_zone = var.availability_zones[each.key == "private_data_1a" ? 0 : 1]
   tags = {
-    Name = lookup(var.private_subnet_data_tag, each.key)
+    Name = "${var.tag_name}-${each.key}"
   }
 }
 resource "aws_internet_gateway" "RG_URL_Shortener_IGW" {
