@@ -1,0 +1,16 @@
+{
+  "Changes": [
+    {
+      "Action": "DELETE",
+      "ResourceRecordSet": {
+        "Name": "rg-url-shortener.rginfralabs.co.uk.",
+        "Type": "A",
+        "AliasTarget": {
+          "HostedZoneId": "Z23TAZ6LKFMNIO",
+          "DNSName": "dualstack.rg-url-shortener-1021812567.eu-north-1.elb.amazonaws.com.",
+          "EvaluateTargetHealth": true
+        }
+      }
+    }
+  ]
+}

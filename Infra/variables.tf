@@ -18,3 +18,48 @@ variable "tag_name" {
   type        = string
   default     = "rg-url-shortener"
 }
+variable "domain_name" {
+  description = "The existing Route 53 hosted zone domain"
+  type        = string
+  default     = "rginfralabs.co.uk"
+}
+
+variable "app_domain_name" {
+  description = "The domain name for the ECS Lab Tracker application"
+  type        = string
+  default     = "rg-url-shortener.rginfralabs.co.uk"
+}
+
+variable "alb_internal" {
+  description = "Whether the ALB is internal"
+  type        = bool
+  default     = false
+}
+variable "alb_load_balancer_type" {
+  description = "Type of load balancer"
+  type        = string
+  default     = "application"
+}
+
+variable "alb_enable_deletion_protection" {
+  description = "Enable ALB deletion protection"
+  type        = bool
+  default     = false
+}
+variable "validation_method" {
+  description = "ACM certificate validation method"
+  type        = string
+  default     = "DNS"
+}
+
+variable "managed_by" {
+  description = "Entity managing the resources"
+  type        = string
+  default     = "Terraform"
+}
+
+variable "project" {
+  description = "Project name"
+  type        = string
+  default     = "rg-url-shortener-ecs"
+}
