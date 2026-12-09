@@ -17,6 +17,7 @@ resource "aws_db_instance" "rds_instance" {
   vpc_security_group_ids      = [var.rds_security_group_id]
   storage_encrypted           = true
   publicly_accessible         = false
+  skip_final_snapshot         = true
   tags = {
     Name = "${var.tag_name}-rds-instance"
   }
