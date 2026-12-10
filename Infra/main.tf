@@ -42,3 +42,13 @@ module "acm" {
   managed_by        = var.managed_by
   project           = var.project
 }
+module "ecs" {
+  source       = "./modules/ecs"
+  cluster_name = "${var.project}-cluster"
+
+  tags = {
+    Name      = "${var.project}-cluster"
+    Project   = var.project
+    ManagedBy = var.managed_by
+  }
+}
