@@ -45,10 +45,35 @@ module "acm" {
 module "ecs" {
   source       = "./modules/ecs"
   cluster_name = "${var.project}-cluster"
+  api_image    = var.api_image
 
   tags = {
     Name      = "${var.project}-cluster"
     Project   = var.project
     ManagedBy = var.managed_by
   }
+}
+module "sqs" {
+  source                               = "./modules/sqs"
+  queue_name                           = var.queue_name
+  deadletter_queue_name                = var.deadletter_queue_name
+  max_receive_count                    = var.max_receive_count
+  message_retention_seconds            = var.message_retention_seconds
+  deadletter_message_retention_seconds = var.deadletter_message_retention_seconds
+  visibility_timeout_seconds           = var.visibility_timeout_seconds
+  receive_wait_time_seconds            = var.receive_wait_time_seconds
+  max_message_size                     = var.max_message_size
+  delay_seconds                        = var.delay_seconds
+  sqs_managed_sse_enabled              = var.sqs_managed_sse_enabled
+  tags = {
+    Name      = "${var.project}-sqs"
+    Project   = var.project
+    ManagedBy = var.managed_by
+  }
+}
+module "iam" {
+  source        = "./modules/iam"
+  project       = var.project
+  sqs_queue_arn = module.sqs.queue_arn
+  db_secret_arn = module.rds.db_secret_arn
 }
