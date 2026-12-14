@@ -13,11 +13,6 @@ variable "availability_zones" {
   type        = list(string)
   default     = ["eu-north-1a", "eu-north-1b"]
 }
-variable "tag_name" {
-  description = "The tag name for resources"
-  type        = string
-  default     = "rg-url-shortener"
-}
 variable "domain_name" {
   description = "The existing Route 53 hosted zone domain"
   type        = string
@@ -122,5 +117,25 @@ variable "sqs_managed_sse_enabled" {
 variable "api_image" {
   description = "The Docker image for the API container"
   type        = string
-  de
+}
+variable "worker_image" {
+  description = "The Docker image for the worker container"
+  type        = string
+}
+variable "dashboard_image" {
+  description = "The Docker image for the dashboard container"
+  type        = string
+}
+variable "tag_name" {
+  description = "Tag name to apply to resources"
+  type        = string
+  default     = "rg-url-shortener"
+}
+variable "tags" {
+  description = "Tags to apply to resources"
+  type        = map(string)
+  default = {
+    Project   = "rg-url-shortener-ecs"
+    ManagedBy = "Terraform"
+  }
 }

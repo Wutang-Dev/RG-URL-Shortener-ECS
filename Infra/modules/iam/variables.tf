@@ -6,7 +6,7 @@ variable "project" {
   description = "Name of the project"
   type        = string
 }
-variable "db_secret_arn" {
-  description = "The ARN of the database secret in AWS Secrets Manager"
+variable "database_url_secret_arn" {
+  description = "ARN of the application database URL secret"
   type        = string
 }

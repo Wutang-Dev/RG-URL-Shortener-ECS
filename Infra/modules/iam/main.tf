@@ -107,7 +107,7 @@ resource "aws_iam_role_policy" "ecs_secrets" {
         Action = [
           "secretsmanager:GetSecretValue"
         ]
-        Resource = var.db_secret_arn
+        Resource = var.database_url_secret_arn
       }
     ]
   })
