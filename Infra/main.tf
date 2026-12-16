@@ -9,6 +9,15 @@ module "security_groups" {
   vpc_id   = module.vpc.vpc_id
   tag_name = var.tag_name
 }
+module "vpc_endpoints" {
+  source                 = "./modules/vpc-endpoints"
+  tag_name               = var.tag_name
+  region                 = var.aws_region
+  vpc_id                 = module.vpc.vpc_id
+  vpc_endpoints_sg_id    = module.security_groups.vpc_endpoints_sg_id
+  private_subnet_ids     = module.vpc.private_subnet_ids
+  private_route_table_id = module.vpc.private_route_table_id
+}
 module "rds" {
   source                  = "./modules/rds"
   private_data_subnet_ids = module.vpc.private_data_subnet_ids
@@ -81,6 +90,7 @@ module "ecs" {
   private_subnet_ids         = module.vpc.private_subnet_ids
   api_target_group_arn       = module.alb.api_target_group_arn
   dashboard_target_group_arn = module.alb.dashboard_target_group_arn
+  depends_on                 = [module.vpc_endpoints]
 
 }
 module "secrets_manager" {

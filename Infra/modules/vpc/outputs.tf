@@ -14,3 +14,7 @@ output "private_data_subnet_ids" {
   description = "The IDs of the private data subnets"
   value       = [for subnet in aws_subnet.private_data : subnet.id]
 }
+output "private_route_table_id" {
+  description = "ID of the private route table"
+  value       = aws_route_table.private.id
+}
