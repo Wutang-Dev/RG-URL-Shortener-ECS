@@ -1,0 +1,4 @@
+output "db_secret_arn" {
+  description = "ARN of the persistent database credentials secret"
+  value       = aws_secretsmanager_secret.db_credentials.arn
+}

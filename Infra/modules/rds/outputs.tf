@@ -1,7 +1,3 @@
-output "db_secret_arn" {
-  description = "ARN of the RDS-managed master password secret"
-  value       = aws_db_instance.rds_instance.master_user_secret[0].secret_arn
-}
 output "db__endpoint" {
   description = "Endpoint of the RDS instance"
   value       = aws_db_instance.rds_instance.endpoint

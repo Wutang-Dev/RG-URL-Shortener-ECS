@@ -11,3 +11,8 @@ variable "tags" {
   description = "The tags to apply to the secret"
   type        = map(string)
 }
+variable "database_url" {
+  description = "PostgreSQL connection string for the application"
+  type        = string
+  sensitive   = true
+}

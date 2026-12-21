@@ -30,3 +30,8 @@ variable "db_name" {
 variable "rds_security_group_id" {
   type = string
 }
+variable "db_password" {
+  description = "Persistent PostgreSQL master password"
+  type        = string
+  sensitive   = true
+}

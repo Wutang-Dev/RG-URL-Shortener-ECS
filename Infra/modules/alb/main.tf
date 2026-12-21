@@ -68,6 +68,27 @@ resource "aws_lb_target_group" "app" {
     Name = "${local.name}-${each.key}-tg"
   }
 }
+resource "aws_lb_listener_rule" "dashboard" {
+  listener_arn = aws_lb_listener.https.arn
+  priority     = 5
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.app["dashboard"].arn
+  }
+
+  condition {
+    path_pattern {
+      values = [
+        "/",
+        "/summary",
+        "/top",
+        "/recent",
+        "/url/*"
+      ]
+    }
+  }
+}
 resource "aws_lb_listener_rule" "api" {
   listener_arn = aws_lb_listener.https.arn
   priority     = 10
@@ -77,7 +98,9 @@ resource "aws_lb_listener_rule" "api" {
   }
   condition {
     path_pattern {
-      values = ["/shorten", "/stats/*", "/healthz"]
+      values = ["/shorten", "/stats/*", "/healthz","/*"]
+
+
     }
   }
 }

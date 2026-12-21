@@ -1,4 +1,14 @@
-
+data "aws_secretsmanager_secret_version" "db_credentials" {
+  secret_id = "arn:aws:secretsmanager:eu-north-1:345471468677:secret:rg-url-shortener-db-credentials-muVTqw"
+}
+locals {
+  db_credentials = jsondecode(
+    data.aws_secretsmanager_secret_version.db_credentials.secret_string
+  )
+}
+locals {
+  database_url = "postgresql://${local.db_credentials.username}:${urlencode(local.db_credentials.password)}@${module.rds.db__endpoint}/${module.rds.db_name}"
+}
 module "vpc" {
   source             = "./modules/vpc"
   vpc_cidr           = var.vpc_cidr
@@ -23,6 +33,8 @@ module "rds" {
   private_data_subnet_ids = module.vpc.private_data_subnet_ids
   rds_security_group_id   = module.security_groups.rds_sg_id
   tag_name                = var.tag_name
+  db_username             = local.db_credentials.username
+  db_password             = local.db_credentials.password
 }
 module "sqs" {
   source                               = "./modules/sqs"
@@ -95,7 +107,9 @@ module "ecs" {
 }
 module "secrets_manager" {
   source       = "./modules/secrets-manager"
+  database_url = local.database_url
   project_name = var.project
   tags         = var.tags
 }
+
 
